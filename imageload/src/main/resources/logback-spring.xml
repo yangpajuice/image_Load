@@ -53,10 +53,7 @@
         </rollingPolicy>
     </appender>
 
-    <!-- Verbose application logs for local development only / 로컬 개발 환경에서만 애플리케이션 상세 로그 출력 -->
-    <springProfile name="local">
-        <logger name="com.ypjc.imageload" level="DEBUG"/>
-    </springProfile>
+	<logger name="com.ypjc.imageload" level="DEBUG"/>
 
     <!-- MyBatis SQL, parameters and row counts, in every profile. Set to INFO to turn off. -->
     <!-- MyBatis 쿼리, 파라미터, 처리 행 수를 모든 프로필에서 출력. 끄려면 INFO로 변경 -->
