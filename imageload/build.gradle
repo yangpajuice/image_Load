@@ -19,6 +19,10 @@ repositories {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter'
+	// MyBatis, with DataSource + HikariCP auto-configuration / MyBatis (DataSource + HikariCP 자동 설정 포함)
+	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+	// Image download over HTTP / HTTP 이미지 다운로드
+	implementation 'org.jsoup:jsoup:1.24.1'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'

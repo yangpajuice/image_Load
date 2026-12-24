@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ypjc.imageload.mapper.ISteamKeyMapper">
+
+	<!--
+		Save a found key. A key already in the table (same TYPE_ID, STEAM_KEY) is skipped:
+		returns 1 when inserted, 0 when it already existed.
+		찾은 키 저장. 이미 있는 키(TYPE_ID, STEAM_KEY 동일)는 건너뜀: 추가되면 1, 이미 있으면 0 반환.
+	-->
+	<insert id="insertSteamKey" parameterType="com.ypjc.imageload.item.SteamKeyItem">
+		INSERT IGNORE INTO TB_STEAM_KEY (TYPE_ID, STEAM_KEY, URL, INSERTED_DATE)
+		VALUES (#{typeId}, #{steamKey}, #{url}, NOW())
+	</insert>
+</mapper>

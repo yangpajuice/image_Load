@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ypjc.imageload.mapper.IPostImageMapper">
+
+	<resultMap id="image" type="com.ypjc.imageload.item.PostImageItem">
+		<constructor>
+			<arg column="BOARD_NAME" javaType="string"/>
+			<arg column="ID" javaType="_long"/>
+			<arg column="SEQ" javaType="_int"/>
+			<arg column="IMAGE_URL" javaType="string"/>
+		</constructor>
+	</resultMap>
+
+	<select id="selectUnchecked" resultMap="image">
+		SELECT BOARD_NAME, ID, SEQ, IMAGE_URL FROM TB_POST_IMAGE
+		WHERE TYPE_ID = #{typeId} AND IMAGE_CHK = 'N' AND IMAGE_URL IS NOT NULL
+		ORDER BY INSERTED_DATE DESC, BOARD_NAME, ID, SEQ
+		LIMIT #{limit}
+	</select>
+
+	<!--
+		IMAGE_URL is compared too: if the post was edited while the image was read, the new image stays 'N'.
+		ID is a text column, so the number is passed as text to use the primary key.
+		IMAGE_URL도 비교: 읽는 동안 글이 수정되었으면 새 이미지는 'N'으로 남음.
+		ID는 문자 컬럼이므로, 기본 키를 쓰도록 숫자를 문자로 바꿔 전달.
+	-->
+	<update id="updateImageText">
+		UPDATE TB_POST_IMAGE
+		SET IMAGE_STRING = #{text,jdbcType=VARCHAR}, IMAGE_CHK = 'Y', UPDATED_DATE = NOW()
+		WHERE TYPE_ID = #{typeId} AND BOARD_NAME = #{item.boardName} AND ID = CAST(#{item.id} AS CHAR)
+		AND SEQ = #{item.seq} AND IMAGE_URL = #{item.imageUrl}
+	</update>
+</mapper>
