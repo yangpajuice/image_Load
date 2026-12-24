@@ -82,6 +82,9 @@ public class ImageScheduler {
 		if (clock.instant().isBefore(pausedUntil)) {
 			return;
 		}
+		long start = System.nanoTime();
+		int total = 0;
+		int done = 0;
 		try {
 			if (!ocrService.isReady()) {
 				return;
@@ -90,9 +93,11 @@ public class ImageScheduler {
 			if (images.isEmpty()) {
 				return;
 			}
-			logger.info("Images to read / 읽을 이미지: {}", images.size());
+			total = images.size();
+			logger.info("Images to read / 읽을 이미지: {}", total);
 			for (PostImageItem image : images) {
 				readImage(image);
+				done++;
 				Thread.sleep(requestGapMs);
 			}
 		} catch (RateLimitedException e) {
@@ -103,31 +108,51 @@ public class ImageScheduler {
 		} catch (InterruptedException e) {
 			// Keep the interrupt flag so shutdown is not blocked / 종료가 막히지 않도록 인터럽트 상태 유지
 			Thread.currentThread().interrupt();
+		} finally {
+			// Also after a 429 or shutdown; runs without images are not logged
+			// 429나 종료로 중단되어도 남김. 이미지가 없던 실행은 남기지 않음
+			if (total > 0) {
+				logger.info("Run finished / 실행 완료: {}/{} images, {} ms (pauses included / 대기 포함)", done, total, elapsedMs(start));
+			}
 		}
 	}
 
 	private void readImage(PostImageItem image) throws RateLimitedException, InterruptedException {
 		String name = image.boardName() + "/" + image.id() + "#" + image.seq();
+		// Start of the current step: download, then reading / 현재 단계의 시작 시각: 다운로드, 그다음 읽기
+		long start = System.nanoTime();
 		try {
-			Reading reading = read(fetcher.fetch(image.imageUrl()));
+			ImageDownloader.Image downloaded = fetcher.fetch(image.imageUrl());
+			logger.info("Image downloaded / 이미지 다운로드: {} ({} bytes, {} ms)", name, downloaded.data().length, elapsedMs(start));
+
+			start = System.nanoTime();
+			Reading reading = read(downloaded);
+			// Enlarging and both OCR passes, without the DB save / 확대와 글자 인식 2회, DB 저장은 제외
+			long readMs = elapsedMs(start);
 			String text = reading.text();
 			// Keys first: if one is not saved, the image stays 'N' and is read again
 			// 키를 먼저 저장: 저장하지 못하면 이미지가 'N'으로 남아 다시 읽음
 			if (saveKeys(image, reading.keyText()) && dbService.saveImageText(image, text)) {
 				failures.remove(image.imageUrl());
-				logger.info("Image read / 이미지 읽음: {} ({} chars)", name, text.length());
+				logger.info("Image read / 이미지 읽음: {} ({} chars, {} ms)", name, text.length(), readMs);
 			}
 		} catch (RateLimitedException e) {
 			throw e;
 		} catch (IOException e) {
 			int count = failures.merge(image.imageUrl(), 1, Integer::sum);
 			boolean giveUp = e instanceof ImageDownloader.UnusableImageException || count >= MAX_ATTEMPTS;
-			logger.warn("Failed to read image / 이미지 읽기 실패{}: {} ({})", giveUp ? ", skipped / 건너뜀" : "", name, e.toString());
+			logger.warn("Failed to read image / 이미지 읽기 실패{}: {} ({} ms, {})", giveUp ? ", skipped / 건너뜀" : "", name,
+					elapsedMs(start), e.toString());
 			if (giveUp && dbService.saveImageText(image, null)) {
 				// 'Y' without text: IMAGE_STRING is NULL / 글자 없이 'Y': IMAGE_STRING은 NULL
 				failures.remove(image.imageUrl());
 			}
 		}
+	}
+
+	/** Milliseconds since a System.nanoTime() value / System.nanoTime() 값 이후 지난 밀리초 */
+	private static long elapsedMs(long startNanos) {
+		return Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
 	}
 
 	/** Save the Steam keys in the text; false on a DB error / 글자 안의 스팀키 저장, DB 오류면 false */
