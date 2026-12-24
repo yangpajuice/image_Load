@@ -75,9 +75,9 @@ public class ImageScheduler {
 		this.clock = clock;
 	}
 
-	// Interval from crawler.image.interval-ms (default 30s), counted from the end of the last run
-	// 실행 간격은 crawler.image.interval-ms (기본 30초), 앞 실행이 끝난 뒤부터 계산
-	@Scheduled(initialDelay = 30_000, fixedDelayString = "${crawler.image.interval-ms:30000}")
+	// Interval from crawler.image.interval-ms (default 10s), counted from the end of the last run
+	// 실행 간격은 crawler.image.interval-ms (기본 10초), 앞 실행이 끝난 뒤부터 계산
+	@Scheduled(initialDelay = 30_000, fixedDelayString = "${crawler.image.interval-ms:10000}")
 	public void readImages() {
 		if (clock.instant().isBefore(pausedUntil)) {
 			return;
